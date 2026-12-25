@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffefa">
+<meta name="description" content="مسبحة إلكترونية لعدّ الأذكار على جهازك، من إعداد أحمد محمد طه.">
+<meta property="og:title" content="مسبحة الذكر | أحمد محمد طه">
+<meta property="og:description" content="اختر ذِكرًا واضغط على العدّاد مع كل تكرار.">
+<title>مسبحة الذكر | أحمد محمد طه</title>
+<style>
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--ds-page); }
+.file-card:has(.dhikr-main) { gap: 24px; }
+.file-card:has(.dhikr-main) .file-title { line-height: 1.37; }
+.file-card:has(.dhikr-main) .file-intro { color: var(--ds-ink-2); font-size: 15px; margin-block-start: 4px; }
+.dhikr-main { display: grid; gap: 25px; grid-template-columns: minmax(0,1fr); }
+.dhikr-counter { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 18px 10px 12px; border: 1px solid color-mix(in srgb, var(--ds-teal) 30%, var(--ds-hairline)); border-radius: 24px; background: color-mix(in srgb, var(--ds-teal) 7%, var(--ds-page)); }
+.dhikr-crown { display: flex; align-items: center; justify-content: center; gap: 10px; color: color-mix(in srgb, var(--ds-teal) 63%, var(--ds-ink)); }
+.dhikr-crown span { height: 1px; width: 22px; background: var(--ds-teal); opacity: .6; }
+.dhikr-active { display: flex; align-items: center; justify-content: center; min-block-size: 72px; box-sizing: border-box; width: 100%; margin: 1px 0 3px; font: 600 clamp(24px, 6vw, 34px) / 1.42 'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif; text-wrap: balance; }
+.dhikr-wheel { width: min(100%, 224px); aspect-ratio: 1; display: grid; place-items: center; position: relative; }
+.dhikr-beads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dhikr-bead-idle { fill: color-mix(in srgb, var(--ds-teal) 37%, var(--ds-page)); }
+.dhikr-bead-active { fill: color-mix(in srgb, var(--ds-teal) 70%, var(--ds-ink)); }
+.dhikr-tap { border: 1px solid color-mix(in srgb, var(--ds-teal) 70%, var(--ds-ink)); background: color-mix(in srgb, var(--ds-teal) 25%, var(--ds-page)); box-shadow: 0 5px 16px color-mix(in srgb, var(--ds-teal) 22%, transparent); color: var(--ds-ink); width: 76%; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color .16s, transform .16s; }
+.dhikr-tap:not(:disabled):active { background: color-mix(in srgb, var(--ds-teal) 38%, var(--ds-page)); transform: scale(.97); }
+.dhikr-tap:disabled { cursor: default; }
+.dhikr-count { font: 600 clamp(30px, 14vw, 59px) / 1.1 var(--ds-font-text); font-variant-numeric: tabular-nums; max-width: 99%; overflow-wrap: anywhere; }
+.dhikr-tap:has(.dhikr-count) { gap: 3px; }
+.dhikr-plus { font-size: 14px; font-weight: 600; unicode-bidi: isolate; direction: ltr; line-height: 19px; }
+.dhikr-tap-label { font-size: 14px; line-height: 20px; }
+.dhikr-progress { font-size: 17px; margin-block-start: 7px; }
+.dhikr-progress b { font-weight: 600; }
+.dhikr-goal-feedback { color: color-mix(in srgb, var(--ds-teal) 39%, var(--ds-ink)); font-size: 13px; line-height: 22px; min-height: 22px; }
+.dhikr-goals { display: flex; align-items: center; justify-content: center; gap: 6px; margin-block: 13px 4px; max-width: 100%; flex-wrap: wrap; }
+.dhikr-goals-label { margin-inline-end: 2px; font-weight: 600; }
+.dhikr-goals .file-button { height: 44px; min-width: 46px; padding-inline: 9px; align-self: center; touch-action: manipulation; }
+.dhikr-goals .file-button[aria-pressed="true"] { color: var(--ds-ink); background: color-mix(in srgb, var(--ds-teal) 27%, var(--ds-page)); border-color: var(--ds-teal); font-weight: 600; }
+.dhikr-counter > .file-button { align-self: center; height: 44px; }
+.dhikr-confirm { padding: 7px 0 2px; }
+.dhikr-confirm p { margin: 0 0 6px; line-height: 1.55; }
+.dhikr-confirm-buttons { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.dhikr-confirm-buttons .file-button { min-height: 44px; }
+.dhikr-aside { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.dhikr-aside .file-group { gap: 11px; }
+.dhikr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.dhikr-item { width: 100%; min-height: 44px; box-sizing: border-box; padding: 4px 9px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: inherit; text-align: start; color: var(--ds-ink); border: 1px solid var(--ds-hairline); border-radius: 9px; background: var(--ds-page); cursor: pointer; touch-action: manipulation; }
+.dhikr-item:disabled { cursor: default; }
+.dhikr-item[aria-pressed="true"] { background: color-mix(in srgb, var(--ds-teal) 14%, var(--ds-page)); border-color: color-mix(in srgb, var(--ds-teal) 55%, var(--ds-page)); }
+.dhikr-choice-dot { width: 8px; height: 8px; border: 1px solid var(--ds-ink-3); box-sizing: border-box; border-radius: 50%; }
+.dhikr-item[aria-pressed="true"] .dhikr-choice-dot { border-color: color-mix(in srgb, var(--ds-teal) 65%, var(--ds-ink)); background: color-mix(in srgb, var(--ds-teal) 65%, var(--ds-ink)); }
+.dhikr-item-name { font: 600 19px/1.43 'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif; }
+.dhikr-item-count { min-width: 21px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ds-ink-2); }
+.dhikr-summary { border-top: 1px solid var(--ds-hairline); padding-block-start: 9px; }
+.dhikr-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.6; }
+.dhikr-total strong { color: color-mix(in srgb, var(--ds-teal) 44%, var(--ds-ink)); font-size: 24px; font-weight: 600; }
+.dhikr-save { font-size: 12px; line-height: 1.55; color: var(--ds-ink-2); margin: 2px 0 0; }
+.dhikr-credit { border-top: 1px solid var(--ds-hairline); text-align: center; padding-block-start: 14px; }
+.dhikr-credit strong { font-size: 18px; font-weight: 600; color: color-mix(in srgb, var(--ds-teal) 72%, var(--ds-ink)); }
+@media (min-width: 696px) {
+    .dhikr-main { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; gap: 30px; }
+    .dhikr-counter { padding: 24px 16px 12px; }
+    .dhikr-active { min-block-size: 77px; }
+    .dhikr-wheel { width: 244px; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .dhikr-tap { transition: none; } }
+.file-card:has(.dhikr-main) .file-header { gap: 8px; }
+.dhikr-count[data-many="true"] { font-size: clamp(24px, 8vw, 36px); }
+:root { color-scheme: light; --ds-page:#fffefa; --ds-ink:#172723; --ds-ink-2:#42534d; --ds-ink-3:#62736c; --ds-teal:#3f9b83; --ds-hairline:#d0ded7; --ds-font-text:system-ui,Tahoma,sans-serif; }
+body { color:var(--ds-ink); background:#f3f6f3; font:16px/1.6 var(--ds-font-text); }
+.file-card { max-width:830px; margin:0 auto; padding:24px max(16px,env(safe-area-inset-right)) 30px; min-height:100vh; min-height:100svh; box-sizing:border-box; background:var(--ds-page); display:flex; flex-direction:column; }
+.file-header { display:flex; flex-direction:column; }
+.file-title { font:700 clamp(29px,6vw,39px)/1.37 'Noto Naskh Arabic','Geeza Pro',Tahoma,serif; margin:0; }
+.file-intro { margin:0; }
+.file-group { display:flex; flex-direction:column; }
+.file-group h2 { font-size:18px; margin:0; }
+.file-button { border:1px solid var(--ds-hairline); border-radius:8px; font:inherit; color:var(--ds-ink); padding:4px 12px; background:var(--ds-page); cursor:pointer; }
+.file-button[data-variant="primary"] { background:#286450; color:white; border-color:#286450; }
+.file-button[data-variant="ghost"] { background:transparent; border-color:transparent; text-decoration:underline; text-underline-offset:3px; }
+.file-button:disabled { opacity:.55; cursor:default; }
+button:focus-visible { outline:3px solid #25674f; outline-offset:3px; }
+[hidden] { display:none !important; }
+</style>
+
+</head>
+<body>
+<main class="file-card">
+  <header class="file-header"><h1 class="file-title">مسبحة الذكر</h1><p class="file-intro">اختر ذِكرًا واضغط على العدّاد مع كل تكرار.</p></header>
+  <div class="dhikr-main">
+    <section class="dhikr-counter" aria-labelledby="dhikr-active">
+      <div class="dhikr-crown" aria-hidden="true"><span></span><svg viewBox="0 0 28 28" width="22" height="22" fill="none"><path d="M14 2l3.6 5.3 6.4.7-.7 6 .7 6-6.4.7L14 26l-3.6-5.3L4 20l.7-6L4 8l6.4-.7z" stroke="currentColor" stroke-width="1.2"/><path d="M14 7l7 7-7 7-7-7z" stroke="currentColor" stroke-width="1.2"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/></svg><span></span></div>
+      <h2 class="dhikr-active" id="dhikr-active">سُبْحَانَ اللَّهِ</h2>
+      <div class="dhikr-wheel">
+        <svg class="dhikr-beads" viewBox="0 0 240 240" aria-hidden="true"></svg>
+        <button id="tap" type="button" class="dhikr-tap" aria-label="اضغط لإضافة تكرار واحد"><span class="dhikr-count" id="count" aria-hidden="true">0</span><span class="dhikr-plus" aria-hidden="true">+1</span><span class="dhikr-tap-label" aria-hidden="true">اضغط للعدّ</span></button>
+      </div>
+      <div id="progress" class="dhikr-progress" role="progressbar" aria-label="التقدّم نحو الهدف" aria-valuemin="0"><span><b id="progress-count">0</b> من <span id="progress-goal">33</span></span></div>
+      <div class="dhikr-goal-feedback" id="feedback" role="status"></div>
+      <div class="dhikr-goals" role="group" aria-label="الهدف لهذا الذكر"><span class="dhikr-goals-label">الهدف</span><button type="button" class="file-button" data-goal="33">33</button><button type="button" class="file-button" data-goal="34">34</button><button type="button" class="file-button" data-goal="100">100</button></div>
+      <button id="reset" type="button" class="file-button" data-variant="ghost" disabled>تصفير عدّاد هذا الذكر</button>
+      <div id="confirm" class="dhikr-confirm" hidden><p>تصفير عدّاد هذا الذكر فقط؟ الإجمالي لن يتغيّر.</p><div class="dhikr-confirm-buttons"><button id="cancel" type="button" class="file-button">إلغاء</button><button id="confirm-reset" type="button" class="file-button" data-variant="primary">تصفير العدّاد</button></div></div>
+    </section>
+    <aside class="dhikr-aside">
+      <section class="file-group" aria-labelledby="choices"><h2 id="choices">الأذكار</h2><ul class="dhikr-list" id="list" aria-label="اختر الذكر"></ul></section>
+      <section class="dhikr-summary"><div class="dhikr-total"><span>إجمالي الأذكار</span><strong><bdi id="total">0</bdi></strong></div><p class="dhikr-save" role="status" id="storage"></p></section>
+    </aside>
+  </div>
+  <footer class="dhikr-credit"><strong>تصميم وإعداد: أحمد محمد طه</strong></footer>
+  <noscript>شغّل JavaScript في المتصفح لاستخدام العدّاد.</noscript>
+</main>
+<script>
+'use strict';
+const dhikr = [
+  ['tasbih', 'سُبْحَانَ اللَّهِ', 33],
+  ['tahmid', 'الْحَمْدُ لِلَّهِ', 33],
+  ['takbir', 'اللَّهُ أَكْبَرُ', 34],
+  ['tahlil', 'لَا إِلَهَ إِلَّا اللَّهُ', 100],
+  ['istighfar', 'أَسْتَغْفِرُ اللَّهَ', 100],
+  ['hawqala', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 33],
+  ['tasbih-tahmid', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100],
+  ['salat', 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', 33],
+];
+const targets = [33, 34, 100];
+const key = 'dhikr-counter.v1';
+const nf = new Intl.NumberFormat('ar-EG-u-nu-latn');
+const num = n => nf.format(n);
+const $ = id => document.getElementById(id);
+const state = {selected: dhikr[0][0], total: 0, counts: {}, goals: {}};
+let persistent = true;
+let confirmation = false;
+const validCount = n => Number.isSafeInteger(n) && n >= 0;
+try {
+  const data = JSON.parse(localStorage.getItem(key) || 'null');
+  if (data && typeof data === 'object') {
+    if (dhikr.some(([id]) => id === data.selected)) state.selected = data.selected;
+    if (validCount(data.total)) state.total = data.total;
+    for (const [id] of dhikr) {
+      if (validCount(data.counts?.[id])) state.counts[id] = data.counts[id];
+      if (targets.includes(data.goals?.[id])) state.goals[id] = data.goals[id];
+    }
+  }
+  localStorage.setItem(key, JSON.stringify(state));
+} catch { persistent = false; }
+const beadRing = document.querySelector('.dhikr-beads');
+const beads = Array.from({length: 40}, (_, i) => {
+  const angle = i * Math.PI / 20 - Math.PI / 2;
+  const bead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  bead.setAttribute('cx', 120 + 108 * Math.cos(angle));
+  bead.setAttribute('cy', 120 + 108 * Math.sin(angle));
+  bead.setAttribute('r', i % 5 === 0 ? 3.7 : 2.65);
+  beadRing.append(bead);
+  return bead;
+});
+const renderChoices = dhikr.map(([id, text]) => {
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  const dot = document.createElement('span');
+  const name = document.createElement('span');
+  const value = document.createElement('bdi');
+  button.type = 'button';
+  button.className = 'dhikr-item';
+  dot.className = 'dhikr-choice-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  name.className = 'dhikr-item-name';
+  name.textContent = text;
+  value.className = 'dhikr-item-count';
+  button.append(dot, name, value);
+  li.append(button);
+  $('list').append(li);
+  button.addEventListener('click', () => { state.selected = id; save(); });
+  return {id, button, value};
+});
+const goalButtons = [...document.querySelectorAll('button[data-goal]')];
+function render() {
+  const [id, text, suggested] = dhikr.find(([id]) => id === state.selected);
+  const count = state.counts[id] ?? 0;
+  const goal = state.goals[id] ?? suggested;
+  $('dhikr-active').textContent = text;
+  $('count').textContent = num(count);
+  $('count').dataset.many = String(count >= 10000);
+  $('tap').disabled = confirmation;
+  $('progress-count').textContent = num(count);
+  $('progress-goal').textContent = num(goal);
+  $('progress').setAttribute('aria-valuenow', Math.min(count, goal));
+  $('progress').setAttribute('aria-valuemax', goal);
+  $('progress').setAttribute('aria-valuetext', `${num(count)} من ${num(goal)}`);
+  $('feedback').textContent = count >= goal ? '✓ تمّ الوصول إلى الهدف' : `متبقّي ${num(goal - count)}`;
+  const lit = Math.floor(Math.min(count / goal, 1) * beads.length);
+  beads.forEach((bead, i) => bead.setAttribute('class', i < lit ? 'dhikr-bead-active' : 'dhikr-bead-idle'));
+  goalButtons.forEach(button => { button.setAttribute('aria-pressed', Number(button.dataset.goal) === goal); button.disabled = confirmation; });
+  renderChoices.forEach(({id: choice, button, value}) => {
+    button.setAttribute('aria-pressed', choice === id);
+    button.disabled = confirmation;
+    value.textContent = num(state.counts[choice] ?? 0);
+    value.setAttribute('aria-label', `${value.textContent} تكرارًا`);
+  });
+  $('reset').hidden = confirmation;
+  $('reset').disabled = count === 0;
+  $('confirm').hidden = !confirmation;
+  $('total').textContent = num(state.total);
+  const note = persistent ? 'حُفظ على هذا الجهاز وفي هذا المتصفح.' : 'العدّ مؤقت هنا ولن يبقى بعد إغلاق الصفحة.';
+  if ($('storage').textContent !== note) $('storage').textContent = note;
+}
+function save() {
+  try { localStorage.setItem(key, JSON.stringify(state)); persistent = true; }
+  catch { persistent = false; }
+  render();
+}
+$('tap').addEventListener('click', () => {
+  if (confirmation || state.total === Number.MAX_SAFE_INTEGER) return;
+  const id = state.selected;
+  state.counts[id] = (state.counts[id] ?? 0) + 1;
+  state.total += 1;
+  save();
+});
+goalButtons.forEach(button => button.addEventListener('click', () => { state.goals[state.selected] = Number(button.dataset.goal); save(); }));
+$('reset').addEventListener('click', () => { confirmation = true; render(); $('cancel').focus(); });
+function closeReset(reset) {
+  confirmation = false;
+  if (reset) { state.counts[state.selected] = 0; save(); } else render();
+  $('tap').focus({preventScroll: true});
+}
+$('cancel').addEventListener('click', () => closeReset(false));
+$('confirm-reset').addEventListener('click', () => closeReset(true));
+$('confirm').addEventListener('keydown', e => { if (e.key === 'Escape') closeReset(false); });
+render();
+</script>
+</body>
+</html>
